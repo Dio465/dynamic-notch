@@ -78,4 +78,4 @@ Results are cached in memory per track. Nothing is sent except the track title, 
 
 ## License
 
-[MIT](LICENSE) © 2026 Ylann
+[MIT](LICENSE) © 2026 Dio465

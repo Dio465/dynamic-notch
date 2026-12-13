@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 
-// Dynamic Notch: Dynamic Island-style media notch for Quickshell. MIT License, (c) 2026 Ylann.
+// Dynamic Notch: Dynamic Island-style media notch for Quickshell. MIT License, (c) 2026 Dio465.
 // Settings live in Config.qml.
 Item {
     id: notch
