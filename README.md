@@ -76,11 +76,6 @@ Results are cached in memory per track. Nothing is sent except the track title, 
 - Inspired by Apple's Dynamic Island and Apple Music's lyrics view.
 - Started as a component for [MacShell](https://github.com/0-ss/MacShell), a macOS-like shell for Hyprland. This repository contains only the notch, and doesn't include MacShell code.
 
-## Français
-
-**Dynamic Notch** : l'encoche « Dynamic Island » d'Apple pour Linux (Quickshell). Elle se déplie au survol et affiche les contrôles média, une barre de progression cliquable et des paroles synchronisées mot à mot comme sur Apple Music.
-Installation : `git clone … ~/.config/quickshell/dynamic-notch` puis `qs -c dynamic-notch`. Pour un MacBook avec une vraie encoche sous Asahi Linux, lancez `DYNAMIC_NOTCH_MODE=macbook qs -c dynamic-notch`. Les réglages se trouvent dans `Config.qml`.
-
 ## License
 
 [MIT](LICENSE) © 2026 Ylann
