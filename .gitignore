@@ -3,3 +3,4 @@
 *.jsc
 .qmlls.ini
 .DS_Store
+favorites.json

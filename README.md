@@ -9,8 +9,10 @@
 ## Features
 
 - **Hover to expand.** The notch opens when the pointer is on it and closes the moment it leaves.
-- **Now Playing:** rounded artwork, title and artist, plus previous / play-pause / next buttons. Works with any MPRIS player (Spotify, Firefox, mpv, VLC…).
+- **iPhone-style Now Playing panel:** rounded artwork, bold title, grey artist and a live waveform tinted by your accent colour, with previous / play-pause / next centred. Works with any MPRIS player (Spotify, Firefox, mpv, VLC…).
 - **Seekable progress bar.** Click or drag to jump, with elapsed and remaining time.
+- **Volume slider.** Controls the system output volume (the default PipeWire sink): drag it, scroll over it, or click the small speaker to mute. It follows changes made elsewhere.
+- **Like button.** MPRIS has no portable "like" (Spotify, for one, exposes none), so the heart is a local favourites list saved in `favorites.json` inside the shell folder (or the file set by `favoritesFile`). It does not touch your player's own library.
 - **Word-synced lyrics like Apple Music.** Tap the bubble icon. The line being sung fills in white word by word, the list scrolls smoothly, and you can click a line to jump there.
   Word timings come from LyricsPlus when available. Otherwise it falls back to LRCLIB line timings with a syllable-based estimate.
 - **Two styles:**
@@ -55,7 +57,8 @@ Everything is in `Config.qml`. Save the file and Quickshell reloads live.
 | `pillWidth` / `pillHeight` / `topMargin` | 178 / 32 / 6 | Collapsed pill size and gap from the top (floating mode). |
 | `notchWidth` / `notchHeight` | 200 / 32 | Collapsed size in macbook mode. Match it to your hardware notch at your scale. |
 | `ears` | `true` | Concave corners where the notch meets the top edge (macbook mode). |
-| `expandedWidth` / `expandedHeight` | 430 / 126 | Size of the open panel. |
+| `expandedWidth` / `expandedHeight` | 430 / 168 | Size of the open panel. |
+| `favoritesFile` | `""` | Where liked tracks are stored. Empty means `favorites.json` in the shell folder. |
 | `lyricsOffset` | `0.0` | Lyrics timing nudge in seconds (+ if lyrics feel late, − if early). |
 
 ### MacBook (Asahi Linux) notes
