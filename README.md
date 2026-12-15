@@ -57,7 +57,7 @@ Everything is in `Config.qml`. Save the file and Quickshell reloads live.
 | `pillWidth` / `pillHeight` / `topMargin` | 178 / 32 / 6 | Collapsed pill size and gap from the top (floating mode). |
 | `notchWidth` / `notchHeight` | 200 / 32 | Collapsed size in macbook mode. Match it to your hardware notch at your scale. |
 | `ears` | `true` | Concave corners where the notch meets the top edge (macbook mode). |
-| `expandedWidth` / `expandedHeight` | 430 / 126 | Size of the open panel. |
+| `expandedWidth` / `expandedHeight` | 430 / 168 | Size of the open panel. |
 | `favoritesFile` | `""` | Where liked tracks are stored. Empty means `favorites.json` in the shell folder. |
 | `lyricsOffset` | `0.0` | Lyrics timing nudge in seconds (+ if lyrics feel late, − if early). |
 

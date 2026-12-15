@@ -54,38 +54,6 @@ Item {
     readonly property var sink: Pipewire.defaultAudioSink
     PwObjectTracker { objects: [notch.sink] }
 
-    // artwork accent for the waveform: average colour of a tiny copy of the cover, brightened for a black background
-    property color artAccent: notch.accent
-    onArtworkChanged: artAccentTimer.restart()
-    Timer { id: artAccentTimer; interval: 250; onTriggered: if (notch.artwork != "") artTint.requestPaint(); else notch.artAccent = notch.accent }
-    Canvas {
-        id: artTint
-        visible: false; width: 10; height: 10
-        onPaint: {
-            var c = getContext("2d");
-            c.reset(); c.clearRect(0, 0, 10, 10);
-            try { c.drawImage(artTintSrc, 0, 0, 10, 10); } catch (err) { return; }
-            var d;
-            try { d = c.getImageData(0, 0, 10, 10).data; } catch (err2) { return; }
-            var r = 0, g = 0, b = 0, n = 0;
-            for (var i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
-            if (n === 0) { notch.artAccent = notch.accent; return; }
-            r /= n * 255; g /= n * 255; b /= n * 255;
-            var mx = Math.max(r, g, b);
-            if (mx < 0.08) { notch.artAccent = "#d1d1d6"; return; }       // grey / black cover: light grey bars
-            var k = Math.min(3, 0.92 / mx);
-            r = Math.min(1, r * k); g = Math.min(1, g * k); b = Math.min(1, b * k);
-            var avg = (r + g + b) / 3;                                      // push saturation a little
-            r = Math.max(0, Math.min(1, avg + (r - avg) * 1.25)); g = Math.max(0, Math.min(1, avg + (g - avg) * 1.25)); b = Math.max(0, Math.min(1, avg + (b - avg) * 1.25));
-            notch.artAccent = Qt.rgba(r, g, b, 1);
-        }
-    }
-    Image {
-        id: artTintSrc
-        visible: false; source: notch.artwork; sourceSize.width: 10; sourceSize.height: 10
-        onStatusChanged: if (status === Image.Ready) artTint.requestPaint()
-    }
-
     // ───────── lyrics ─────────
     // Timing nudge in seconds: raise it (e.g. 0.2) if the lyrics feel late, lower it (e.g. -0.2) if they feel early.
     property real lyricsOffset: Config.lyricsOffset
@@ -398,7 +366,9 @@ Item {
         anchors.fill: parent
         visible: notch.expanded && !notch.macbook
         radius: 25
-        color: "#000000"
+        color: "#050507"
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.16)
     }
     // macbook mode: pure black, flush with the top edge (square top corners, rounded bottom corners, concave ears)
     Item {
@@ -444,10 +414,9 @@ Item {
 
     Column {
         anchors.fill: parent
-        anchors.leftMargin: 16; anchors.rightMargin: 16
-        anchors.topMargin: notch.contentTop - 2
-        anchors.bottomMargin: 6
-        spacing: 4
+        anchors.margins: 14
+        anchors.topMargin: notch.contentTop
+        spacing: 8
         opacity: notch.expanded ? 1 : 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -470,13 +439,13 @@ Item {
         // top row: artwork, title / artist, lyrics toggle and a live waveform tinted by the accent
         Item {
             id: topRow
-            width: parent.width; height: 44
+            width: parent.width; height: 48
             Item {
                 id: artBox
-                width: 44; height: 44
-                Rectangle { anchors.fill: parent; radius: 10; color: "#1c1c1e"; visible: !notch.hasMedia || notch.artwork == "" }
+                width: 48; height: 48
+                Rectangle { anchors.fill: parent; radius: 11; color: "#1c1c20"; visible: !notch.hasMedia || notch.artwork == "" }
                 Text { anchors.centerIn: parent; text: "♫"; color: "#8e8e93"; font.pixelSize: 20; visible: !notch.hasMedia || notch.artwork == "" }
-                Rectangle { id: artMask; anchors.fill: parent; radius: 10; visible: false; layer.enabled: true }
+                Rectangle { id: artMask; anchors.fill: parent; radius: 11; visible: false; layer.enabled: true }
                 Image {
                     anchors.fill: parent; source: notch.artwork; fillMode: Image.PreserveAspectCrop; asynchronous: true
                     visible: notch.artwork != ""
@@ -485,7 +454,7 @@ Item {
                 }
             }
             Column {
-                anchors.left: artBox.right; anchors.leftMargin: 11
+                anchors.left: artBox.right; anchors.leftMargin: 12
                 anchors.right: sideTools.left; anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter; spacing: 2
                 Text { width: parent.width; text: notch.hasMedia ? notch.title : (notch.droppedFile !== "" ? "File ready" : "Nothing playing"); color: "white"; font.family: "Inter"; font.pixelSize: 15; font.weight: Font.Bold; elide: Text.ElideRight }
@@ -532,25 +501,23 @@ Item {
                 // live waveform
                 Row {
                     id: eqRow
-                    spacing: 2; height: 20
+                    spacing: 3; height: 24
                     anchors.verticalCenter: parent.verticalCenter
                     Repeater {
-                        model: 5
+                        model: 6
                         Rectangle {
                             id: bar
                             required property int index
                             property real lvl: 6
-                            readonly property real peak: [10, 16, 20, 13, 18][index]
-                            width: 3; radius: 1.5
-                            color: notch.artAccent
-                            Behavior on color { ColorAnimation { duration: 350 } }
+                            readonly property real peak: [12, 16, 11, 24, 15, 22][index]
+                            width: 4; radius: 2; color: notch.accent
                             anchors.verticalCenter: parent.verticalCenter
                             height: notch.playing ? lvl : 5
                             Behavior on height { enabled: !notch.playing; NumberAnimation { duration: 160 } }
                             SequentialAnimation on lvl {
                                 running: notch.playing && notch.expanded; loops: Animation.Infinite
                                 NumberAnimation { to: bar.peak; duration: 240 + bar.index * 70; easing.type: Easing.InOutSine }
-                                NumberAnimation { to: 6 + bar.index % 3 * 2; duration: 280 + bar.index * 55; easing.type: Easing.InOutSine }
+                                NumberAnimation { to: 5 + bar.index % 3 * 2; duration: 280 + bar.index * 55; easing.type: Easing.InOutSine }
                             }
                         }
                     }
@@ -560,7 +527,7 @@ Item {
 
         Item {
             id: progressRow
-            width: parent.width; height: 12; visible: notch.hasMedia
+            width: parent.width; height: 14; visible: notch.hasMedia
             opacity: notch.lyricsShown ? 0 : 1
             enabled: !notch.lyricsShown
             Behavior on opacity { NumberAnimation { duration: 220 } }
@@ -592,20 +559,20 @@ Item {
             Item {
                 id: seekTrack
                 anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 72; height: parent.height          // invisible, taller hit area
+                width: parent.width - 80; height: parent.height          // invisible, taller hit area; layout unchanged
                 Rectangle {
                     id: seekBar
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     height: (seekMa.containsMouse || progressRow.scrubbing) && progressRow.seekable ? 6 : 4
-                    radius: height / 2; color: "#3c3c40"
+                    radius: height / 2; color: "#2a2a2f"
                     Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                    Rectangle { width: parent.width * progressRow.shownFrac; height: parent.height; radius: parent.radius; color: "#f2f2f7" }
+                    Rectangle { width: parent.width * progressRow.shownFrac; height: parent.height; radius: parent.radius; color: "white" }
                     Rectangle {
                         width: 10; height: 10; radius: 5; color: "white"
                         anchors.verticalCenter: parent.verticalCenter
                         x: Math.max(-5, Math.min(parent.width - 5, progressRow.shownFrac * parent.width - 5))
-                        visible: false                                   // iOS shows no knob
+                        visible: progressRow.seekable && (seekMa.containsMouse || progressRow.scrubbing)
                         opacity: visible ? 1 : 0
                     }
                 }
@@ -625,36 +592,37 @@ Item {
             }
         }
 
-        // controls: small heart at the left, large filled iOS-style rewind / play-pause / forward centered
+        // controls: like at the left, previous / play-pause / next centered
         Item {
             id: ctrlRow
-            width: parent.width; height: 24; visible: notch.hasMedia
+            width: parent.width; height: 44; visible: notch.hasMedia
             opacity: notch.lyricsShown ? 0 : 1
             enabled: !notch.lyricsShown
             Behavior on opacity { NumberAnimation { duration: 220 } }
             Item {
                 id: likeBtn
-                width: 24; height: 24
-                anchors.left: parent.left; anchors.leftMargin: -6; anchors.verticalCenter: parent.verticalCenter
+                width: 34; height: 34
+                anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
                 opacity: likeMa.pressed ? 0.55 : 1
                 scale: likeMa.pressed ? 0.88 : (likeMa.containsMouse ? 1.08 : 1)
                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                 Behavior on opacity { NumberAnimation { duration: 100 } }
+                Rectangle { anchors.fill: parent; radius: 17; color: "white"; opacity: likeMa.containsMouse ? 0.12 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
                 Canvas {
                     id: heart
-                    anchors.centerIn: parent; width: 17; height: 15
+                    anchors.centerIn: parent; width: 20; height: 18
                     property bool filled: notch.liked
                     onFilledChanged: requestPaint()
                     onPaint: {
                         var c = getContext("2d"), W = width, H = height;
                         c.reset(); c.clearRect(0, 0, W, H);
-                        c.lineJoin = "round"; c.lineWidth = 1.7;
+                        c.lineJoin = "round"; c.lineWidth = 1.6;
                         c.beginPath();
                         c.moveTo(W / 2, H - 1.5);
                         c.bezierCurveTo(-W * 0.12, H * 0.55, W * 0.08, 1, W / 2, H * 0.3);
                         c.bezierCurveTo(W * 0.92, 1, W * 1.12, H * 0.55, W / 2, H - 1.5);
                         c.closePath();
-                        if (filled) { c.fillStyle = "#ff3b58"; c.fill(); } else { c.strokeStyle = "#8e8e93"; c.stroke(); }
+                        if (filled) { c.fillStyle = "#ff375f"; c.fill(); } else { c.strokeStyle = "#d1d1d6"; c.stroke(); }
                     }
                     SequentialAnimation on scale {
                         id: heartPop
@@ -666,32 +634,35 @@ Item {
                 MouseArea { id: likeMa; anchors.fill: parent; hoverEnabled: true; onClicked: { notch.toggleLike(); heartPop.restart(); } }
             }
             Row {
-                anchors.centerIn: parent; spacing: 30; visible: notch.hasMedia; z: 10
+                anchors.centerIn: parent; spacing: 16; visible: notch.hasMedia; z: 10
                 Item {
-                    width: 28; height: 24
-                    opacity: prevMa.pressed ? 0.5 : 1
-                    scale: prevMa.pressed ? 0.88 : 1
+                    width: 36; height: 36
+                    opacity: prevMa.pressed ? 0.55 : 0.92
+                    scale: prevMa.pressed ? 0.9 : (prevMa.containsMouse ? 1.06 : 1)
                     Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     Behavior on opacity { NumberAnimation { duration: 100 } }
-                    MediaGlyph { anchors.centerIn: parent; width: 24; height: 18; kind: "prev"; col: "white" }
+                    Rectangle { anchors.fill: parent; radius: 18; color: "white"; opacity: prevMa.containsMouse ? 0.12 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+                    MediaGlyph { anchors.centerIn: parent; width: 16; height: 16; kind: "prev"; col: "white" }
                     MouseArea { id: prevMa; anchors.fill: parent; hoverEnabled: true; onClicked: if (notch.player && notch.player.canGoPrevious) notch.player.previous() }
                 }
                 Item {
-                    width: 28; height: 24
-                    opacity: playMa.pressed ? 0.5 : 1
-                    scale: playMa.pressed ? 0.88 : 1
+                    width: 44; height: 44
+                    opacity: playMa.pressed ? 0.55 : 1
+                    scale: playMa.pressed ? 0.9 : (playMa.containsMouse ? 1.06 : 1)
                     Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     Behavior on opacity { NumberAnimation { duration: 100 } }
-                    MediaGlyph { anchors.centerIn: parent; width: 20; height: 22; kind: notch.playing ? "pause" : "play"; col: "white" }
+                    Rectangle { anchors.fill: parent; radius: 22; color: "white"; opacity: playMa.containsMouse ? 0.12 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+                    MediaGlyph { anchors.centerIn: parent; width: 22; height: 22; kind: notch.playing ? "pause" : "play"; col: "white" }
                     MouseArea { id: playMa; anchors.fill: parent; hoverEnabled: true; onClicked: if (notch.player && notch.player.canTogglePlaying) notch.player.togglePlaying() }
                 }
                 Item {
-                    width: 28; height: 24
-                    opacity: nextMa.pressed ? 0.5 : 1
-                    scale: nextMa.pressed ? 0.88 : 1
+                    width: 36; height: 36
+                    opacity: nextMa.pressed ? 0.55 : 0.92
+                    scale: nextMa.pressed ? 0.9 : (nextMa.containsMouse ? 1.06 : 1)
                     Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     Behavior on opacity { NumberAnimation { duration: 100 } }
-                    MediaGlyph { anchors.centerIn: parent; width: 24; height: 18; kind: "next"; col: "white" }
+                    Rectangle { anchors.fill: parent; radius: 18; color: "white"; opacity: nextMa.containsMouse ? 0.12 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+                    MediaGlyph { anchors.centerIn: parent; width: 16; height: 16; kind: "next"; col: "white" }
                     MouseArea { id: nextMa; anchors.fill: parent; hoverEnabled: true; onClicked: if (notch.player && notch.player.canGoNext) notch.player.next() }
                 }
             }
@@ -717,39 +688,52 @@ Item {
                 try { audio.muted = false; audio.volume = f; } catch (err) { }
             }
             Item {
-                id: volTrack
-                anchors.fill: parent
-                clip: true
-                layer.enabled: true
-                layer.effect: MultiEffect { maskEnabled: true; maskSource: volMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
-                Rectangle { anchors.fill: parent; color: "#2c2c2e" }
-                Rectangle {
-                    id: volFill
-                    anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom
-                    width: Math.max(0, parent.width * volRow.shown)
-                    color: "#f2f2f7"
-                    Behavior on width { enabled: !volRow.scrubbing; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                }
+                id: volLow
+                width: 20; height: parent.height
+                anchors.left: parent.left
+                opacity: lowMa.pressed ? 0.55 : 1
                 Canvas {
-                    id: volIcon
-                    x: 8; anchors.verticalCenter: parent.verticalCenter; width: 13; height: 11
+                    anchors.centerIn: parent; width: 14; height: 12
                     property bool muted: volRow.audio ? volRow.audio.muted : false
-                    property real shown: volRow.shown
                     onMutedChanged: requestPaint()
-                    onShownChanged: requestPaint()
                     onPaint: {
                         var c = getContext("2d"), W = width, H = height;
                         c.reset(); c.clearRect(0, 0, W, H);
-                        // on the white fill the icon is dark grey; on the dark track it is light grey
-                        var onFill = volTrack.width * shown >= x + W;
-                        var col = onFill ? "#3a3a3c" : "#aeaeb2";
-                        c.fillStyle = col; c.strokeStyle = col; c.lineWidth = 1.6; c.lineCap = "round"; c.lineJoin = "round";
-                        c.save(); c.scale(W / 18, H / 16);
-                        c.beginPath(); c.moveTo(1, 5.5); c.lineTo(4.5, 5.5); c.lineTo(9, 1.5); c.lineTo(9, 14.5); c.lineTo(4.5, 10.5); c.lineTo(1, 10.5); c.closePath(); c.fill();
-                        if (muted) { c.beginPath(); c.moveTo(12, 5.5); c.lineTo(16.5, 10.5); c.moveTo(16.5, 5.5); c.lineTo(12, 10.5); c.stroke(); }
-                        else { c.beginPath(); c.arc(9.5, 8, 3.6, -0.9, 0.9); c.stroke(); if (shown > 0.5) { c.beginPath(); c.arc(9.5, 8, 6.6, -0.9, 0.9); c.stroke(); } }
-                        c.restore();
+                        c.fillStyle = "#8e8e93"; c.strokeStyle = "#8e8e93"; c.lineWidth = 1.3; c.lineCap = "round";
+                        c.beginPath(); c.moveTo(1, 4); c.lineTo(4, 4); c.lineTo(8, 1); c.lineTo(8, 11); c.lineTo(4, 8); c.lineTo(1, 8); c.closePath(); c.fill();
+                        if (muted) { c.beginPath(); c.moveTo(10, 4); c.lineTo(13, 8); c.moveTo(13, 4); c.lineTo(10, 8); c.stroke(); }
                     }
+                }
+                MouseArea { id: lowMa; anchors.fill: parent; onClicked: { if (volRow.audio) volRow.audio.muted = !volRow.audio.muted; } }
+            }
+            Item {
+                id: volHigh
+                width: 20; height: parent.height
+                anchors.right: parent.right
+                Canvas {
+                    anchors.centerIn: parent; width: 16; height: 12
+                    onPaint: {
+                        var c = getContext("2d"), W = width, H = height;
+                        c.reset(); c.clearRect(0, 0, W, H);
+                        c.fillStyle = "#8e8e93"; c.strokeStyle = "#8e8e93"; c.lineWidth = 1.3; c.lineCap = "round";
+                        c.beginPath(); c.moveTo(1, 4); c.lineTo(4, 4); c.lineTo(8, 1); c.lineTo(8, 11); c.lineTo(4, 8); c.lineTo(1, 8); c.closePath(); c.fill();
+                        c.beginPath(); c.arc(8, 6, 3.4, -0.9, 0.9); c.stroke();
+                        c.beginPath(); c.arc(8, 6, 6.2, -0.9, 0.9); c.stroke();
+                    }
+                }
+            }
+            Item {
+                id: volTrack
+                anchors.left: volLow.right; anchors.leftMargin: 8
+                anchors.right: volHigh.left; anchors.rightMargin: 8
+                height: parent.height
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width
+                    height: volMa.containsMouse || volRow.scrubbing ? 6 : 4
+                    radius: height / 2; color: "#2a2a2f"
+                    Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                    Rectangle { width: parent.width * volRow.shown; height: parent.height; radius: parent.radius; color: "white" }
                 }
                 MouseArea {
                     id: volMa
@@ -759,17 +743,14 @@ Item {
                     cursorShape: Qt.PointingHandCursor
                     preventStealing: true
                     function fracAt(mx) { return width > 0 ? Math.max(0, Math.min(1, mx / width)) : 0; }
-                    onPressed: mouse => { if (mouse.x < 26) return; volRow.scrubbing = true; volRow.setVol(fracAt(mouse.x)); }
-                    onPositionChanged: mouse => { if (pressed && volRow.scrubbing) volRow.setVol(fracAt(mouse.x)); }
+                    onPressed: mouse => { volRow.scrubbing = true; volRow.setVol(fracAt(mouse.x)); }
+                    onPositionChanged: mouse => { if (pressed) volRow.setVol(fracAt(mouse.x)); }
                     onReleased: volRow.scrubbing = false
                     onCanceled: volRow.scrubbing = false
-                    onClicked: mouse => { if (mouse.x < 26 && volRow.audio) volRow.audio.muted = !volRow.audio.muted; }
                     onWheel: wheel => { volRow.setVol((volRow.audio ? volRow.vol : 0) + (wheel.angleDelta.y > 0 ? 0.04 : -0.04)); wheel.accepted = true; }
                 }
             }
-            Rectangle { id: volMask; anchors.fill: parent; radius: height / 2; visible: false; layer.enabled: true }
         }
-
     }
 
 
@@ -778,7 +759,7 @@ Item {
         id: lyricsView
         z: 1
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.bottom: parent.bottom
-        anchors.leftMargin: 14; anchors.rightMargin: 14; anchors.topMargin: notch.contentTop + 50; anchors.bottomMargin: 8
+        anchors.leftMargin: 14; anchors.rightMargin: 14; anchors.topMargin: notch.contentTop + 56; anchors.bottomMargin: 12
         clip: true
         opacity: (notch.expanded && notch.lyricsShown) ? 1 : 0
         visible: opacity > 0
@@ -895,11 +876,11 @@ Item {
         // soft top / bottom fade, like Apple Music
         Rectangle {
             anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; height: 10
-            gradient: Gradient { GradientStop { position: 0; color: "#000000" } GradientStop { position: 1; color: "#00000000" } }
+            gradient: Gradient { GradientStop { position: 0; color: "#050507" } GradientStop { position: 1; color: "#00050507" } }
         }
         Rectangle {
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 16
-            gradient: Gradient { GradientStop { position: 0; color: "#00000000" } GradientStop { position: 1; color: "#000000" } }
+            gradient: Gradient { GradientStop { position: 0; color: "#00050507" } GradientStop { position: 1; color: "#050507" } }
         }
     }
 
