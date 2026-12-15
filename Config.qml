@@ -29,7 +29,7 @@ Singleton {
 
     // expanded panel size (macbook mode adds room for the camera housing on top)
     property int expandedWidth: 430
-    property int expandedHeight: 168
+    property int expandedHeight: 126
 
     // like button: where favorites are stored (JSON). Empty = favorites.json inside the shell folder.
     property string favoritesFile: ""
